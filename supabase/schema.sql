@@ -1,4 +1,5 @@
--- Supabase starter schema. Apply in the Supabase SQL editor.
+-- Legacy Supabase Auth schema draft. Do not run for the PIN-only cloud setup.
+-- Use cloud-schema.sql for the Vercel server-mediated PIN login and shared POS state.
 create extension if not exists pgcrypto;
 create table if not exists public.stores(id uuid primary key default gen_random_uuid(),name text not null,created_at timestamptz default now());
 create table if not exists public.profiles(id uuid primary key references auth.users(id) on delete cascade,store_id uuid references public.stores(id),full_name text,role text not null default 'cashier' check(role in ('admin','manager','cashier')));

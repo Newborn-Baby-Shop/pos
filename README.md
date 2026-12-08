@@ -25,7 +25,7 @@ An offline-first starter POS for a grocery / super shop. The same UI runs as a b
 3. Start a local static server. For example, with Python installed:
    `python -m http.server 8080`
 4. Open `http://localhost:8080`.
-5. Sign in with **Administrator**, PIN **1234**.
+5. Sign in using the default Administrator PIN **1234**.
 
 You can also deploy the folder as a static site to Vercel. The service worker/PWA offline cache requires HTTPS or localhost.
 
@@ -53,6 +53,17 @@ This project can now run as a local LAN server without a cloud subscription. The
 
 During an outage, keep the POS page open on each workstation so staff can continue using its local copy. When the server returns, pending changes sync automatically. If two offline stations sell stock that the server no longer has, the sale is kept locally and marked `Sync conflict · review stock` in Sales history for manual reconciliation.
 
+## Supabase cloud setup (PIN login and shared data)
+
+The Vercel API routes in `api/` verify staff PINs on the server and mediate access to Supabase. The browser uses a per-device session token; it never receives the Supabase secret key. The database tables have RLS enabled and are unavailable to browser roles. Supabase Auth user accounts are not used; each sale records the staff ID and name from the verified PIN session.
+
+1. Before running the SQL, edit the seed statement in `supabase/cloud-schema.sql`: replace `1234` with a private 4–8 digit Administrator PIN. Then open **SQL Editor**, create a query, paste the file, and run it. This creates the server-only staff, session, and shared POS data tables.
+2. Deploy this repository to Vercel. In **Project Settings → Environment Variables**, add `SUPABASE_URL` (your project URL) and `SUPABASE_SECRET_KEY` (the `sb_secret_...` key from Supabase **Settings → API Keys**). Add them to Production and Preview. Never add the secret key to source files, browser settings, or GitHub.
+3. Redeploy after setting the variables. Open the deployed POS and sign in as Administrator with the PIN you put in the SQL seed. You can change it later in **Staff & access → Change PIN**.
+4. To seed existing records, first import your POS JSON backup in **Settings**, then click **Sync now** once. This initializes the shared cloud database from the current device. Other devices should open the same deployed Vercel URL, sign in with their PIN, and sync.
+
+Keep regular backups. The cloud sync currently uses a versioned JSONB state record to preserve the existing offline outbox and conflict behavior. This is a starter implementation for one shop; a high-volume or multi-branch rollout should move sales and inventory to normalized, transactional tables before relying on it for accounting.
+
 **Network safety:** this starter server is for a trusted private LAN only. Do not port-forward it or expose it to the internet. The access code travels over ordinary HTTP on the LAN, and the included local PIN login is a demo, not strong authentication. Use a secured Wi-Fi network and Windows Firewall's Private network profile.
 
 ## Important limitations — read before real store use
@@ -60,7 +71,7 @@ During an outage, keep the POS page open on each workstation so staff can contin
 This is a working **starter/MVP**, not yet a production-ready multi-terminal accounting system.
 
 - Local browser/desktop data is stored independently per device. It does not automatically merge between devices.
-- Supabase cloud synchronization is not configured. The LAN server option is separate and stores data on one PC; it is not an internet backup.
+- Supabase cloud synchronization requires the schema and Vercel environment setup above. The LAN server option is separate and stores data on one PC; it is not an internet backup.
 - The included PIN login is a local demonstration only. It is not secure authentication. Do not use it to protect real financial data on shared or internet-facing systems.
 - A sale reduces local stock, but multi-terminal concurrent stock reservations and server-side atomic checkout are not implemented yet.
 - Barcode label generation loads JsBarcode from a CDN. For fully offline barcode label printing, vendor the library locally in the project.
@@ -69,9 +80,9 @@ This is a working **starter/MVP**, not yet a production-ready multi-terminal acc
 
 ## Recommended production rollout
 
-1. Create a Supabase project and apply `supabase/schema.sql`.
+1. Create a Supabase project and apply `supabase/cloud-schema.sql` in the SQL Editor.
 2. Decide store and branch structure, staff roles and data retention.
-3. Implement Supabase Auth and strict RLS policies; never use a service-role key in client code.
+3. Set the Supabase secret key only in Vercel server environment variables. The PIN API checks staff sessions before using this key; never use it in client code.
 4. Add an outbox sync queue with unique transaction IDs, idempotent server checkout and stock conflict handling.
 5. Test multiple cashiers and multiple terminals with network interruptions.
 6. Test your exact thermal printer, label printer and barcode scanner models.
