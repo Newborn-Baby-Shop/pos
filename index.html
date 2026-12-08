@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827"><title>NEWBORN Baby Shop, Nilphamari</title>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">N</div><div><b>NEWBORN</b><small>BABY SHOP · NILPHAMARI</small></div></div>
+    <div class="store-chip"><span class="dot"></span><span>MAIN STORE</span><span class="muted">⌄</span></div>
+    <nav id="nav">
+      <button class="nav-item active" data-view="dashboard">▦ <span>Overview</span></button>
+      <button class="nav-item" data-view="pos">▣ <span>Point of sale</span></button>
+      <button class="nav-item" data-view="products">▤ <span>Products & stock</span></button>
+      <button class="nav-item" data-view="cosmetics">◉ <span>Cosmetics</span></button>
+      <button class="nav-item" data-view="batches">▦ <span>Batches</span></button>
+      <button class="nav-item" data-view="sales">◷ <span>Sales history</span></button>
+      <button class="nav-item" data-view="customers">♙ <span>Customers</span></button>
+      <button class="nav-item" data-view="suppliers">♧ <span>Suppliers</span></button>
+      <button class="nav-item" data-view="staff">♧ <span>Staff & access</span></button>
+      <button class="nav-item" data-view="reports">▥ <span>Reports</span></button>
+      <button class="nav-item" data-view="settings">⚙ <span>Settings</span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="sync-state"><span class="dot amber" id="syncDot"></span><div><b id="syncText">Offline-ready</b><small>Local data is active</small></div></div><div class="user-mini"><div class="avatar">AD</div><div><b id="currentUser">Administrator</b><small id="currentRole">Admin</small></div><button id="logoutBtn" title="Switch user">↪</button></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">STORE MANAGEMENT</div><h1 id="pageTitle">Overview</h1></div><div class="top-actions"><div class="connection"><span class="dot amber" id="connectionDot"></span><span id="connectionText">Offline mode ready</span></div><button class="icon-btn" id="backupBtn" title="Export backup">↓</button><div class="avatar">AD</div></div></header>
+    <section id="view" class="view"></section>
+    <footer>NEWBORN Baby Shop, Nilphamari <span>•</span> Offline-first retail management <span id="versionText">v1.0.0</span></footer>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<div id="modalRoot"></div>
+<script src="app.js?v=20261208-5"></script>
+</body></html>

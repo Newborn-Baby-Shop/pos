@@ -1,0 +1,42 @@
+{
+  "name": "newborn-baby-shop-pos",
+  "version": "1.0.0",
+  "description": "Offline-first POS for NEWBORN Baby Shop, Nilphamari",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "pack": "electron-builder --dir",
+    "server": "node server.cjs"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.northstar.grocerypos",
+    "productName": "NEWBORN Baby Shop, Nilphamari",
+    "files": [
+      "index.html",
+      "app.js",
+      "styles.css",
+      "manifest.webmanifest",
+      "sw.js",
+      "electron/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "NEWBORN-Baby-Shop-Nilphamari-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}
