@@ -4,7 +4,7 @@ const path=require('node:path');
 const os=require('node:os');
 const crypto=require('node:crypto');
 const ROOT=__dirname,DATA_DIR=path.join(ROOT,'data'),DB_FILE=path.join(DATA_DIR,'pos-data.json'),TOKEN_FILE=path.join(DATA_DIR,'server-token.txt'),PORT=Number(process.env.POS_PORT||8080);
-const TABLES=['products','batches','sales','customers','suppliers','staff','settings'];
+const TABLES=['products','batches','sales','expenses','customers','suppliers','staff','settings'];
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 let token='',db={initialized:false,tables:{},processed:[],conflicts:[]},queue=Promise.resolve();
 for(const t of TABLES)db.tables[t]=[];

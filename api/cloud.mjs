@@ -1,6 +1,6 @@
 import { body, query, rpc, send, session } from '../lib/supabase.mjs';
 
-const DATA_TABLES = ['products', 'batches', 'sales', 'customers', 'suppliers', 'settings'];
+const DATA_TABLES = ['products', 'batches', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
 const rowKey = (table, row) => table === 'settings' ? row.key : row.id;
 
 async function loadState() {
@@ -83,8 +83,16 @@ export default async function handler(req, res) {
     const action = String(req.query?.action || '');
     if (req.method === 'GET' && action === 'snapshot') {
       const state = await loadState();
-      const staff = await rpc('pos_manage_staff', { p_action: 'list', p_id: '', p_name: '', p_role: '', p_pin: '', p_active: true });
-      return send(res, 200, { initialized: state.initialized, tables: { ...(state.tables || {}), staff: staff || [] }, conflicts: state.conflicts || [] });
+      const tables = { ...(state.tables || {}) };
+      const role = String(actor.role || '').toLowerCase();
+      if (role === 'admin') {
+        tables.staff = await rpc('pos_manage_staff', { p_action: 'list', p_id: '', p_name: '', p_role: '', p_pin: '', p_active: true }) || [];
+      } else {
+        delete tables.staff;
+        delete tables.expenses;
+        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; }
+      }
+      return send(res, 200, { initialized: state.initialized, tables, conflicts: state.conflicts || [] });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
     const input = await body(req), state = await loadState();
@@ -98,6 +106,13 @@ export default async function handler(req, res) {
     }
     if (action === 'sync') {
       const events = Array.isArray(input.events) ? input.events.filter((event) => event && typeof event.id === 'string') : [];
+      const role = String(actor.role || '').toLowerCase();
+      if (role === 'cashier' && events.some((event) => event.store !== 'sales' || event.op !== 'put')) {
+        return send(res, 403, { error: 'Cashier accounts can only record sales' });
+      }
+      if (role === 'manager' && events.some((event) => ['settings', 'expenses'].includes(event.store))) {
+        return send(res, 403, { error: 'Only an administrator can manage expenses or change store settings' });
+      }
       let current = state, results = [], committed = null;
       for (let attempt = 0; attempt < 4; attempt++) {
         if (!current.initialized) return send(res, 409, { error: 'Cloud data needs to be initialized first' });
@@ -108,8 +123,15 @@ export default async function handler(req, res) {
       }
       if (committed == null) return send(res, 409, { error: 'Cloud data is busy; retry sync' });
       current = await loadState();
-      const staff = await rpc('pos_manage_staff', { p_action: 'list', p_id: '', p_name: '', p_role: '', p_pin: '', p_active: true });
-      return send(res, 200, { results, snapshot: { initialized: current.initialized, tables: { ...(current.tables || {}), staff: staff || [] }, conflicts: current.conflicts || [] } });
+      const tables = { ...(current.tables || {}) };
+      if (role === 'admin') {
+        tables.staff = await rpc('pos_manage_staff', { p_action: 'list', p_id: '', p_name: '', p_role: '', p_pin: '', p_active: true }) || [];
+      } else {
+        delete tables.staff;
+        delete tables.expenses;
+        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; }
+      }
+      return send(res, 200, { results, snapshot: { initialized: current.initialized, tables, conflicts: current.conflicts || [] } });
     }
     return send(res, 400, { error: 'Unknown cloud action' });
   } catch (error) {
