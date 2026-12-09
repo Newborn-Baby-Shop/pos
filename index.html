@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101827"><title>NEWBORN Baby Shop, Nilphamari</title>
+  <meta name="theme-color" content="#f4f6fa"><title>NEWBORN Baby Shop, Nilphamari</title>
+  <script>try{const t=localStorage.getItem('pos-theme')||'light';document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').content='#0b1220'}catch{}</script>
   <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NEWBORN POS"><link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,12 +27,12 @@
     <div class="sidebar-bottom"><div class="sync-state"><span class="dot amber" id="syncDot"></span><div><b id="syncText">Offline-ready</b><small>Local data is active</small></div></div><div class="user-mini"><div class="avatar">AD</div><div><b id="currentUser">Administrator</b><small id="currentRole">Admin</small></div><button id="logoutBtn" title="Switch user">↪</button></div></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><div class="eyebrow">STORE MANAGEMENT</div><h1 id="pageTitle">Overview</h1></div><div class="top-actions"><div class="connection"><span class="dot amber" id="connectionDot"></span><span id="connectionText">Offline mode ready</span></div><button class="icon-btn" id="backupBtn" title="Export backup">↓</button><div class="avatar">AD</div></div></header>
+    <header class="topbar"><div><div class="eyebrow">STORE MANAGEMENT</div><h1 id="pageTitle">Overview</h1></div><div class="top-actions"><div class="connection"><span class="dot amber" id="connectionDot"></span><span id="connectionText">Offline mode ready</span></div><button class="icon-btn" data-theme-toggle type="button" title="Switch to dark theme" aria-label="Switch to dark theme">☾</button><button class="icon-btn" id="backupBtn" title="Export backup">↓</button><div class="avatar">AD</div></div></header>
     <section id="view" class="view"></section>
     <footer>NEWBORN Baby Shop, Nilphamari <span>•</span> Offline-first retail management <span id="versionText">v1.0.0</span></footer>
   </main>
 </div>
 <div id="toast" class="toast"></div>
 <div id="modalRoot"></div>
-<script src="app.js?v=20261208-14"></script>
+<script src="app.js?v=20261209-1"></script>
 </body></html>

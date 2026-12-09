@@ -6,3 +6,21 @@
 .login-card .login-actions{display:flex;gap:10px;margin-top:8px}.login-card .login-actions .btn{width:auto;flex:1;margin-top:0}
 
 .tile-sku{font-size:9px;font-weight:700;color:#5965d8;margin-top:4px;overflow-wrap:anywhere}
+
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1220;--panel:#111b2b;--ink:#e7edf7;--muted:#9aa8bd;--line:#29364b;--nav:#080f1c;--accent:#6878ff;color:var(--ink)}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+:root[data-theme="dark"] .icon-btn,:root[data-theme="dark"] .btn.ghost,:root[data-theme="dark"] .field,:root[data-theme="dark"] .category,:root[data-theme="dark"] .product-tile,:root[data-theme="dark"] .qty-controls button,:root[data-theme="dark"] .modal,:root[data-theme="dark"] .login-card{background:#111b2b;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .btn.secondary,:root[data-theme="dark"] .category.active{background:#242d50;color:#cbd2ff;border-color:#394572}
+:root[data-theme="dark"] .btn.danger{background:#3b2029;color:#ff9da5}
+:root[data-theme="dark"] .eyebrow,:root[data-theme="dark"] .icon-btn{color:#a8b5ca}
+:root[data-theme="dark"] .data-table td{border-bottom-color:#253247}
+:root[data-theme="dark"] .category-heading td{background:#182338;color:#c1cee3}
+:root[data-theme="dark"] .tile-icon{background:#242d50;color:#d9ddff}
+:root[data-theme="dark"] .tile-sku{color:#aeb8ff}
+:root[data-theme="dark"] .form-group label{color:#a9b5c9}
+:root[data-theme="dark"] .pill{background:#153a31;color:#72dfb5}
+:root[data-theme="dark"] .pill.low{background:#3b3020;color:#f0c16d}
+:root[data-theme="dark"] .pill.off{background:#273247;color:#bec8d8}
+:root[data-theme="dark"] .bar{background:#263248}
+:root[data-theme="dark"] .login-screen{background:#080f1c}
+.login-theme-toggle{position:absolute;top:20px;right:20px}
