@@ -107,8 +107,8 @@ export default async function handler(req, res) {
     if (action === 'sync') {
       const events = Array.isArray(input.events) ? input.events.filter((event) => event && typeof event.id === 'string') : [];
       const role = String(actor.role || '').toLowerCase();
-      if (role === 'cashier' && events.some((event) => event.store !== 'sales' || event.op !== 'put')) {
-        return send(res, 403, { error: 'Cashier accounts can only record sales' });
+      if (role === 'cashier' && events.some((event) => !(['sales', 'customers'].includes(event.store) && event.op === 'put'))) {
+        return send(res, 403, { error: 'Cashier accounts can only record sales and customer details' });
       }
       if (role === 'manager' && events.some((event) => ['settings', 'expenses'].includes(event.store))) {
         return send(res, 403, { error: 'Only an administrator can manage expenses or change store settings' });
