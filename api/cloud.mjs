@@ -1,6 +1,6 @@
 import { body, query, rpc, send, session } from '../lib/supabase.mjs';
 
-const DATA_TABLES = ['products', 'batches', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
+const DATA_TABLES = ['products', 'batches', 'stockLosses', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
 const rowKey = (table, row) => table === 'settings' ? row.key : row.id;
 
 async function loadState() {
