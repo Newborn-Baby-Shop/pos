@@ -1,47 +1,77 @@
 // Mobile barcode scanning and the shared salesman order queue.
 let posCameraSession=null;
-function stopPosCamera() {
+function stopPosCamera(clearPanel=true) {
   const session=posCameraSession;
   if(!session)return;
   posCameraSession=null;
   try{session.reader?.reset()}catch{}
   const video=session.root.querySelector('video');
-  if(video?.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
-  if(session.root.contains(session.panel))session.root.innerHTML='';
+  const stream=session.stream||video?.srcObject;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(video)video.srcObject=null;
+  if(clearPanel&&session.root.contains(session.panel))session.root.innerHTML='';
 }
-function openPosCamera() {
+async function openPosCamera() {
   stopPosCamera();
   const root=document.getElementById('modalRoot');
   root.innerHTML='<div class="modal-backdrop"><div class="modal camera-panel" role="dialog" aria-label="Scan barcode"><h2>Scan barcode</h2><p class="muted">Point the rear camera at the product barcode.</p><video playsinline muted></video><p id="cameraStatus" role="status">Starting camera…</p><form id="cameraManual"><label>Enter barcode or SKU</label><div class="camera-entry"><input class="field" name="code" autocomplete="off" required><button class="btn">Find</button></div></form><div class="modal-actions"><button type="button" class="btn ghost" id="closeCamera">Close</button></div></div></div>';
   const panel=root.querySelector('.camera-panel'),status=panel.querySelector('#cameraStatus'),video=panel.querySelector('video');
-  const session={root,panel,reader:null,lastCode:'',lastAt:0};
+  const session={root,panel,reader:null,stream:null,lastCode:'',lastAt:0};
   posCameraSession=session;
   const find=code=>{
     const value=String(code||'').trim();
     const product=state.products.find(p=>String(p.barcode||'')===value||String(p.sku||'').toLowerCase()===value.toLowerCase());
-    if(!product){status.textContent='No matching product: '+value;return}
+    if(!product){status.textContent='No matching product: '+value+'. Check the product barcode or enter its SKU.';return}
     stopPosCamera();addCart(product.id);
   };
   panel.querySelector('#closeCamera').onclick=stopPosCamera;
   panel.querySelector('#cameraManual').onsubmit=e=>{e.preventDefault();find(new FormData(e.target).get('code'))};
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia) {
-    status.textContent='Camera requires HTTPS and a supported browser. Enter the code below.';return;
+    status.textContent='Camera needs a secure HTTPS connection and camera permission. Open the secure site address, or enter the code below.';return;
   }
   if(!window.ZXing?.BrowserMultiFormatReader) {
     status.textContent='Scanner could not load. Enter the code below.';return;
   }
   try {
+    status.textContent='Requesting camera access…';
+    let stream;
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    } catch(firstError) {
+      if(firstError.name==='NotAllowedError'||firstError.name==='SecurityError'||firstError.name==='NotReadableError')throw firstError;
+      stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    }
+    if(posCameraSession!==session){stream.getTracks().forEach(t=>t.stop());return}
+    session.stream=stream;video.srcObject=stream;await video.play();
+    if(!window.ZXing?.BrowserMultiFormatReader)throw Error('Scanner library did not load. Reload the page and try again.');
     const reader=new ZXing.BrowserMultiFormatReader();session.reader=reader;
-    Promise.resolve(reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},video,(result)=>{
+    status.textContent='Camera ready. Hold the barcode in view and move slowly.';
+    reader.decodeFromStream(stream,video,(result)=>{
       if(posCameraSession!==session||!result)return;
       const code=result.getText(),now=Date.now();
       if(code===session.lastCode&&now-session.lastAt<3000)return;
       session.lastCode=code;session.lastAt=now;find(code);
-    })).then(()=>{if(posCameraSession!==session){try{reader.reset()}catch{}}}).catch(()=>{
-      if(posCameraSession===session)status.textContent='Camera unavailable. Allow camera access in your browser or enter the code below.';
     });
-    status.textContent='Camera scanning…';
-  } catch {status.textContent='Camera unavailable. Enter the code below.'}
+  } catch(error) {
+    if(posCameraSession!==session)return;
+    stopPosCamera(false);
+    const messages={
+      NotAllowedError:'Camera access is blocked. Allow camera access for this site in your browser settings, then try again.',
+      SecurityError:'Camera access requires HTTPS. Open the POS using its secure HTTPS address.',
+      NotFoundError:'No camera was found on this phone.',
+      NotReadableError:'The camera is busy in another app. Close that app and try again.',
+      OverconstrainedError:'No camera matches the requested settings. Try another browser camera.',
+      AbortError:'The camera stopped while starting. Please try again.'
+    };
+    status.textContent=messages[error.name]||error.message||'Could not start the camera.';
+    const existing=root.querySelector('#cameraError');
+    if(existing)existing.textContent=status.textContent;
+    else {
+      const message=document.createElement('p');message.id='cameraError';message.setAttribute('role','alert');
+      message.textContent=status.textContent;panel.insertBefore(message,panel.querySelector('#cameraManual'));
+    }
+    panel.querySelector('#cameraStatus').textContent='Camera unavailable';
+  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPosCamera()});
 function isSalesmanRole() {return String(state.user?.role||'').toLowerCase()==='salesman'}
