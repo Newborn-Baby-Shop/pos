@@ -26,3 +26,12 @@ async function applyLocalLoyalty(sale,previous,customer){
   PosLoyalty.commit(change);
   await put('customers',account,true);
 }
+function receiptLoyaltyBalance(sale){
+  if(sale.loyaltyVersion!==1)return '';
+  const snapshot=sale.loyaltyBalanceAfter;
+  const customer=state.customers.find(c=>c.id===sale.customerId);
+  if(snapshot==null&&!customer)return '';
+  const label=snapshot==null?'Current points balance':'Points balance after sale';
+  const points=snapshot==null?PosLoyalty.balance(customer):Number(snapshot);
+  return '<div class="total-row"><span>'+label+'</span><b>'+points+'</b></div>';
+}

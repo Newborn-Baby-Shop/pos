@@ -42,6 +42,7 @@
     const oldRestored=previous?.loyaltyVersion===1?normalize({...previous}).loyaltyRestored:0;
     sale.loyaltyEarned=previous?Math.max(0,Number(previous.loyaltyEarned||0)+earnedDelta):earnedDelta;
     const delta=earnedDelta+sale.loyaltyRestored-oldRestored-(previous?0:redeemed);
+    sale.loyaltyBalanceAfter=balance(customer)+delta;
     return {customer,delta,spend};
   }
   function commit(change){if(change.customer){change.customer.loyaltyPoints=balance(change.customer)+change.delta;change.customer.loyaltySpendCents=change.spend}}
