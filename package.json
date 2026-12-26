@@ -23,6 +23,9 @@
       "login-feedback.css",
       "loyalty.js",
       "loyalty-ui.js",
+      "customer-display.js",
+      "customer-display.html",
+      "customer-display-view.js",
       "manifest.webmanifest",
       "sw.js",
       "electron/**/*"

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customer display</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#101827;color:#edf2ff;font-family:system-ui,Segoe UI,sans-serif;min-height:100vh}
+    main{min-height:100vh;display:flex;flex-direction:column;max-width:1500px;margin:auto;padding:clamp(20px,4vw,64px)}
+    header{border-bottom:1px solid #33415b;padding-bottom:20px}header small{color:#aab8d2;letter-spacing:.14em;text-transform:uppercase}
+    h1{font-size:clamp(22px,3.5vw,52px);margin:6px 0 0}.content{flex:1;padding:24px 0;overflow:auto}
+    .empty{display:grid;place-items:center;min-height:32vh;color:#aab8d2;font-size:clamp(20px,3vw,38px);text-align:center}
+    .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0;border-bottom:1px solid #33415b;font-size:clamp(16px,2.5vw,36px)}
+    .item small{display:block;color:#aab8d2;font-size:.55em;margin-top:4px}.amount{white-space:nowrap;font-weight:650}
+    footer{border-top:1px solid #33415b;padding-top:18px}.summary{display:flex;justify-content:space-between;color:#aab8d2;font-size:clamp(15px,2vw,28px);margin:8px 0}
+    .total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:clamp(26px,5vw,74px);font-weight:750;color:#a7f3d0;margin-top:16px}
+    .thanks{color:#a7f3d0}.hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <main>
+    <header><small>Customer display</small><h1 id="storeName">NEWBORN</h1></header>
+    <section class="content" id="items" aria-live="polite"><div class="empty">Welcome. Ready for your order.</div></section>
+    <footer id="summary" class="hidden">
+      <div class="summary"><span>Subtotal</span><b id="subtotal"></b></div>
+      <div class="summary"><span>Discount</span><b id="discount"></b></div>
+      <div class="total"><span id="totalLabel">Total</span><b id="total"></b></div>
+    </footer>
+  </main>
+  <script src="customer-display-view.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ const rowKey = (table, row) => table === 'settings' ? row.key : row.id;
 async function loadState() {
   const rows = await query('pos_cloud_state?select=initialized,tables,processed,conflicts,version&id=eq.1');
   if (!rows?.length) throw new Error('Cloud state is missing. Run supabase/cloud-schema.sql first.');
+  loyalty.hydrate(rows[0].tables);
   return rows[0];
 }
 
@@ -19,7 +20,12 @@ function upsert(tables, table, key, incoming, before) {
   else {
     const current = rows[index];
     const merged = { ...current, ...incoming };
-    if (table === 'customers') { merged.loyaltyPoints = Number(current.loyaltyPoints || 0); merged.loyaltySpendCents = Number(current.loyaltySpendCents || 0); }
+    if (table === 'customers') {
+      merged.loyaltyPoints = Number(current.loyaltyPoints || 0);
+      merged.loyaltySpendCents = Number(current.loyaltySpendCents || 0);
+      merged.loyaltyCycleSpendCents = current.loyaltyCycleSpendCents;
+      merged.loyaltyRedeemDates = current.loyaltyRedeemDates || [];
+    }
     if (table === 'products') merged.stock = Number(current.stock || 0) + (before ? Number(incoming.stock || 0) - Number(before.stock || 0) : 0);
     if (table === 'batches' && before) merged.qty = Number(current.qty || 0) + Number(incoming.qty || 0) - Number(before.qty || 0);
     rows[index] = merged;
