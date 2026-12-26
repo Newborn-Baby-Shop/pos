@@ -19,6 +19,8 @@
     "files": [
       "index.html",
       "app.js",
+      "reports.js",
+      "vendor/**/*",
       "styles.css",
       "login-feedback.css",
       "loyalty.js",
