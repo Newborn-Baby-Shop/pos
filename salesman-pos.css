@@ -1,0 +1,40 @@
+.camera-panel,.draft-panel{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.camera-panel video{display:block;width:100%;max-height:45dvh;object-fit:cover;background:#101827;border-radius:10px}
+.camera-entry{display:flex;gap:8px;margin-top:8px}
+.camera-entry input{min-width:0;flex:1}
+.draft-list{display:grid;gap:10px}
+.draft-row{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:12px}
+.draft-row>div{min-width:0;overflow-wrap:anywhere}
+.draft-row .muted{font-size:12px;margin-top:4px}
+#reviewedDraftBanner{padding:10px;border:1px solid var(--line);border-radius:8px;margin:0 0 12px}
+.mobile-cart-jump,.mobile-back-products{display:none}
+.nav-item[hidden],#holdSale[hidden],#customerDisplayToggle[hidden]{display:none!important}
+@media(max-width:650px){
+  .app-shell{display:flex;flex-direction:column;min-height:100dvh}
+  .sidebar{width:100%;padding:10px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+  .brand{padding:0;gap:8px}
+  .brand>div:last-child{display:block}
+  .brand-mark{width:34px;height:34px}
+  .sidebar nav{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;gap:6px;scrollbar-width:thin;padding-bottom:3px}
+  .nav-item{flex:0 0 auto;justify-content:center;padding:9px 11px;font-size:13px;gap:6px}
+  .nav-item span{display:inline}
+  .nav-item.active{box-shadow:inset 0 -2px #7c89ff}
+  .nav-item[hidden]{display:none}
+  .sidebar-bottom{margin:0}
+  .user-mini{padding:0}
+  .user-mini button{display:block;padding:8px}
+  .main{width:100%;padding:0 12px}
+  .topbar{height:auto;min-height:64px;gap:8px;flex-wrap:wrap;padding:12px 0}
+  .top-actions{gap:6px}
+  .toolbar{gap:8px}
+  .toolbar .search{flex:1 1 100%;width:100%}
+  .toolbar .btn,.cart-actions .btn{min-height:42px}
+  .pos-layout{gap:12px}
+  .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .product-tile{min-width:0;overflow-wrap:anywhere}
+  .modal{max-height:calc(100dvh - 24px);overflow:auto}
+  .field{font-size:16px}
+  .mobile-cart-jump{display:block;position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:3;box-shadow:0 4px 16px #0004}
+  .mobile-back-products{display:inline-block;margin-bottom:10px}
+  .cart{scroll-margin-top:12px}
+}

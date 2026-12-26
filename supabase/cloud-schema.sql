@@ -5,7 +5,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.pos_staff (
   id text primary key,
   name text not null,
-  role text not null check (role in ('Admin','Manager','Cashier')),
+  role text not null check (role in ('Admin','Manager','Cashier','Salesman')),
   pin_hash text not null,
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -115,7 +115,7 @@ begin
     if exists(select 1 from pos_staff where active and pin_hash=crypt(p_pin,pin_hash)) then raise exception 'PIN is already used by another staff member'; end if;
     insert into pos_staff(id,name,role,pin_hash,active) values(p_id,p_name,p_role,crypt(p_pin,gen_salt('bf',10)),true) returning * into person;
   elsif p_action='update' then
-    if p_role not in ('Admin','Manager','Cashier') then raise exception 'Invalid staff role'; end if;
+    if p_role not in ('Admin','Manager','Cashier','Salesman') then raise exception 'Invalid staff role'; end if;
     if exists(select 1 from pos_staff where id=p_id and role='Admin' and active)
        and (p_role<>'Admin' or not p_active)
        and (select count(*) from pos_staff where role='Admin' and active)<=1 then

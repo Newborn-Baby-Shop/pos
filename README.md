@@ -64,6 +64,17 @@ The Vercel API routes in `api/` verify staff PINs on the server and mediate acce
 
 Keep regular backups. The cloud sync currently uses a versioned JSONB state record to preserve the existing offline outbox and conflict behavior. This is a starter implementation for one shop; a high-volume or multi-branch rollout should move sales and inventory to normalized, transactional tables before relying on it for accounting.
 
+## Salesman orders and phone scanning
+
+For an existing Supabase installation, run `supabase/add-salesman-role.sql` once in the Supabase SQL Editor, then deploy the updated app and API together. New installations can use the updated `cloud-schema.sql` instead.
+
+1. In **Staff & access**, create a staff account with the **Salesman** role.
+2. On the phone, open the deployed HTTPS POS and sign in with that PIN. Choose **Scan with camera**, allow camera access, and add the quantity. Manual barcode or SKU entry is also available.
+3. Choose **Submit for review**. The order syncs to the shared pending queue without deducting stock.
+4. On a cashier, manager or admin device, open **Point of sale → Review pending**, select an order, review the cart and complete payment. Stock is deducted on sale completion.
+
+Phone camera access requires HTTPS or localhost. A plain HTTP LAN address generally cannot access the phone camera. Devices must use the same shared cloud or LAN server to exchange pending orders. Keep the salesman device connected until its order has synced.
+
 **Network safety:** this starter server is for a trusted private LAN only. Do not port-forward it or expose it to the internet. The access code travels over ordinary HTTP on the LAN, and the included local PIN login is a demo, not strong authentication. Use a secured Wi-Fi network and Windows Firewall's Private network profile.
 
 ## Important limitations — read before real store use

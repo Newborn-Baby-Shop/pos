@@ -21,6 +21,8 @@
       "app.js",
       "reports.js",
       "sync-view.js",
+      "salesman-pos.js",
+      "salesman-pos.css",
       "vendor/**/*",
       "styles.css",
       "login-feedback.css",

@@ -1,7 +1,7 @@
 // Background synchronization must never replace an active screen.
 const syncViewStores={
   dashboard:['sales','products','expenses','stockLosses'],
-  pos:['products','batches','customers'],
+  pos:['products','batches','customers','posDrafts'],
   products:['products','batches'],cosmetics:['products','batches'],batches:['batches','products'],
   stockLosses:['stockLosses','products','batches'],sales:['sales','duePayments'],
   customers:['customers','sales','duePayments'],suppliers:['suppliers'],
@@ -30,6 +30,7 @@ function clearSyncViewNotice() {
   if(button){button.hidden=true;button.style.display='none'}
 }
 function notifySyncViewChanges(before) {
+  refreshPosDraftBadge();
   if(!state.user||!before)return;
   const keys=syncViewStores[state.view]||[];
   const after=syncViewSnapshot();

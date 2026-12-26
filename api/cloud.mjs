@@ -1,8 +1,9 @@
 import loyalty from '../loyalty.js';
 import duePayments from '../lib/due-payments.cjs';
+import drafts from '../lib/pos-drafts.cjs';
 import { body, query, rpc, send, session } from '../lib/supabase.mjs';
 
-const DATA_TABLES = ['products', 'batches', 'stockLosses', 'duePayments', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
+const DATA_TABLES = ['products', 'batches', 'posDrafts', 'stockLosses', 'duePayments', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
 const rowKey = (table, row) => table === 'settings' ? row.key : row.id;
 
 async function loadState() {
@@ -36,6 +37,8 @@ function upsert(tables, table, key, incoming, before) {
 function applySale(tables, event) {
   const sales = tables.sales || [], previous = sales.find((sale) => sale.id === event.key);
   const next = event.record;
+  const draftError=drafts.validateSale(tables,next,previous);
+  if(draftError)return draftError;
   const reward = loyalty.prepare(tables,next,previous);
   if(reward.error)return reward.error;
   const quantities = new Map(), items = new Map();
@@ -67,6 +70,7 @@ function applySale(tables, event) {
   }
   upsert(tables, 'sales', event.key, next, null);
   loyalty.commit(reward);
+  drafts.completeSale(tables,next);
   return '';
 }
 
@@ -74,7 +78,10 @@ function applyEvent(state, event) {
   if (state.processed.some((item) => item.id === event.id)) return { id: event.id, status: 'duplicate' };
   let status = 'applied', reason = '';
   if (!DATA_TABLES.includes(event.store)) { status = 'rejected'; reason = 'Unknown data table'; }
-  else if (event.store === 'duePayments' && event.op === 'put' && event.record) {
+  else if (event.store === 'posDrafts' && event.op === 'put') {
+    reason=drafts.validateDraft(event.record,(state.tables.posDrafts||[]).find(d=>d.id===event.key));
+    if(reason)status='conflict';else upsert(state.tables,event.store,event.key,event.record,null);
+  } else if (event.store === 'duePayments' && event.op === 'put' && event.record) {
     reason = duePayments.validateDuePayment(state.tables,event.record);
     if(reason) status='conflict'; else upsert(state.tables,event.store,event.key,event.record,null);
   } else if (event.store === 'sales' && event.op === 'put' && duePayments.saleHasPayments(state.tables,event.key)) {
@@ -107,7 +114,7 @@ export default async function handler(req, res) {
       } else {
         delete tables.staff;
         delete tables.expenses;
-        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
+        if (role === 'cashier' || role === 'salesman') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
       }
       return send(res, 200, { initialized: state.initialized, tables, conflicts: state.conflicts || [] });
     }
@@ -124,6 +131,7 @@ export default async function handler(req, res) {
     if (action === 'sync') {
       const events = Array.isArray(input.events) ? input.events.filter((event) => event && typeof event.id === 'string') : [];
       const role = String(actor.role || '').toLowerCase();
+      if (role === 'salesman' && events.some(event=>event.store!=='posDrafts'||event.op!=='put'||event.record?.createdById!==actor.id)) return send(res,403,{error:'Salesmen can only submit their own pending orders'});
       if (role === 'cashier' && events.some((event) => !(['sales', 'customers'].includes(event.store) && event.op === 'put'))) {
         return send(res, 403, { error: 'Cashier accounts can only record sales and customer details' });
       }
@@ -146,7 +154,7 @@ export default async function handler(req, res) {
       } else {
         delete tables.staff;
         delete tables.expenses;
-        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
+        if (role === 'cashier' || role === 'salesman') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
       }
       return send(res, 200, { results, snapshot: { initialized: current.initialized, tables, conflicts: current.conflicts || [] } });
     }
