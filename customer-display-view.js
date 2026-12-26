@@ -10,6 +10,10 @@ function displayOff(){
 function showDisplay(data){
   if(!data)return;
   if(data.type==='customer-display-off'){displayOff();return}
+  if(data.type==='customer-display-probe'){status('customer-display-ready');return}
+  if(data.type==='customer-display-paused'){
+    items.replaceChildren();const message=document.createElement('div');message.className='empty';message.textContent='Waiting for the POS.';items.append(message);summary.classList.add('hidden');return;
+  }
   document.getElementById('storeName').textContent=data.store||'NEWBORN';
   if(data.type==='customer-display-complete'){
     items.replaceChildren();const message=document.createElement('div');message.className='empty thanks';message.textContent='Thank you for shopping!';items.append(message);
@@ -31,9 +35,17 @@ function showDisplay(data){
   document.getElementById('totalLabel').textContent='Total';document.getElementById('total').textContent=formatMoney(data.total);
 }
 function status(type){
-  const data={type},packet={data,nonce:Date.now()+Math.random()};
+  const data={type,placement:displayPlacement()},packet={data,nonce:Date.now()+Math.random()};
   if(key){try{localStorage.setItem(key+':status',JSON.stringify(packet))}catch{}try{channel?.postMessage(data)}catch{}}
   else if(window.opener)window.opener.postMessage(data,location.protocol==='file:'||location.origin==='null'?'*':location.origin);
+}
+function displayPlacement(){
+  return {left:Math.round(window.screenX),top:Math.round(window.screenY),width:Math.round(window.outerWidth),height:Math.round(window.outerHeight)};
+}
+let lastPlacement=JSON.stringify(displayPlacement());
+function reportPlacement(){
+  const current=JSON.stringify(displayPlacement());
+  if(current!==lastPlacement){lastPlacement=current;status('customer-display-heartbeat')}
 }
 if(key){
   try{channel=new BroadcastChannel(key);channel.onmessage=e=>showDisplay(e.data?.data)}catch{}
@@ -41,6 +53,7 @@ if(key){
   window.addEventListener('storage',event=>{if(event.key===key&&event.newValue)try{showDisplay(JSON.parse(event.newValue).data)}catch{}});
   status('customer-display-ready');
   setInterval(()=>{if(!stopped)status('customer-display-heartbeat')},10000);
+  setInterval(()=>{if(!stopped)reportPlacement()},1000);
   window.addEventListener('pagehide',()=>{status('customer-display-closed');channel?.close()});
 }else{
   window.addEventListener('message',event=>{
@@ -48,4 +61,5 @@ if(key){
     if(event.source===window.opener&&sameOrigin)showDisplay(event.data);
   });
   if(window.opener)status('customer-display-ready');
+  if(window.opener)setInterval(reportPlacement,1000);
 }
