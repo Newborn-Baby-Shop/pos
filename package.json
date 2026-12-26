@@ -20,6 +20,7 @@
       "index.html",
       "app.js",
       "reports.js",
+      "sync-view.js",
       "vendor/**/*",
       "styles.css",
       "login-feedback.css",
