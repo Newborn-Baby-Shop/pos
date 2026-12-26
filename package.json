@@ -21,6 +21,8 @@
       "app.js",
       "styles.css",
       "login-feedback.css",
+      "loyalty.js",
+      "loyalty-ui.js",
       "manifest.webmanifest",
       "sw.js",
       "electron/**/*"

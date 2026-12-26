@@ -1,3 +1,4 @@
+import loyalty from '../loyalty.js';
 import duePayments from '../lib/due-payments.cjs';
 import { body, query, rpc, send, session } from '../lib/supabase.mjs';
 
@@ -18,6 +19,7 @@ function upsert(tables, table, key, incoming, before) {
   else {
     const current = rows[index];
     const merged = { ...current, ...incoming };
+    if (table === 'customers') { merged.loyaltyPoints = Number(current.loyaltyPoints || 0); merged.loyaltySpendCents = Number(current.loyaltySpendCents || 0); }
     if (table === 'products') merged.stock = Number(current.stock || 0) + (before ? Number(incoming.stock || 0) - Number(before.stock || 0) : 0);
     if (table === 'batches' && before) merged.qty = Number(current.qty || 0) + Number(incoming.qty || 0) - Number(before.qty || 0);
     rows[index] = merged;
@@ -28,6 +30,8 @@ function upsert(tables, table, key, incoming, before) {
 function applySale(tables, event) {
   const sales = tables.sales || [], previous = sales.find((sale) => sale.id === event.key);
   const next = event.record;
+  const reward = loyalty.prepare(tables,next,previous);
+  if(reward.error)return reward.error;
   const quantities = new Map(), items = new Map();
   const collect = (sale, sign) => { for (const item of sale?.items || []) {
     const key = `${item.productId}|${item.batchId || ''}`;
@@ -56,6 +60,7 @@ function applySale(tables, event) {
     }
   }
   upsert(tables, 'sales', event.key, next, null);
+  loyalty.commit(reward);
   return '';
 }
 
