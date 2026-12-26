@@ -1,31 +1,70 @@
-let customerDisplayWindow=null;
+let customerDisplayWindow=null,displaySession='',displayChannel=null,displayConnected=false,displayActive=false,displayLastSeen=0,displayTimer=null;
 let customerDisplayPayload={type:'customer-display-cart',store:'NEWBORN',items:[],subtotal:0,discount:0,total:0};
-function customerDisplayTarget(){return location.protocol==='file:'||location.origin==='null'?'*':location.origin}
-function customerDisplaySameOrigin(origin){return location.protocol==='file:'?(origin==='null'||origin==='file://'):origin===location.origin}
+const displayPrefix='northstar-customer-display:';
+function displayOrigin(){return location.protocol==='file:'||location.origin==='null'?'*':location.origin}
+function displayOriginMatches(origin){return location.protocol==='file:'?(origin==='null'||origin==='file://'):origin===location.origin}
+function displayWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function displayRemove(key){try{localStorage.removeItem(key)}catch{}}
 function sendCustomerDisplay(){
-  if(customerDisplayWindow&&!customerDisplayWindow.closed){
-    try{customerDisplayWindow.postMessage(customerDisplayPayload,customerDisplayTarget())}catch{}
+  if(!displayActive)return;
+  if(location.protocol==='file:'){
+    if(customerDisplayWindow&&!customerDisplayWindow.closed)try{customerDisplayWindow.postMessage(customerDisplayPayload,displayOrigin())}catch{}
+    return;
   }
+  const packet={data:customerDisplayPayload,nonce:Date.now()+Math.random()};
+  displayWrite(displayPrefix+displaySession,packet);
+  try{displayChannel?.postMessage(packet)}catch{}
 }
 function updateCustomerDisplayButton(){
   const button=document.getElementById('customerDisplayToggle');if(!button)return;
-  const open=Boolean(customerDisplayWindow&&!customerDisplayWindow.closed);
-  button.textContent=open?'Turn off customer display':'Turn on customer display';
-  button.setAttribute('aria-pressed',String(open));
+  button.textContent=displayActive?(displayConnected?'Turn off customer display':'Cancel customer display'):'Turn on customer display';
+  button.setAttribute('aria-pressed',String(displayActive));
 }
 function closeCustomerDisplay(){
-  if(customerDisplayWindow&&!customerDisplayWindow.closed)customerDisplayWindow.close();
-  customerDisplayWindow=null;updateCustomerDisplayButton();
+  if(displayActive){
+    if(location.protocol==='file:'){
+      if(customerDisplayWindow&&!customerDisplayWindow.closed)customerDisplayWindow.close();
+    }else if(displaySession){
+      const key=displayPrefix+displaySession,packet={data:{type:'customer-display-off'},nonce:Date.now()+Math.random()};
+      displayWrite(key,packet);try{displayChannel?.postMessage(packet)}catch{}
+      displayRemove(key);displayRemove(key+':status');
+    }
+  }
+  clearTimeout(displayTimer);displayChannel?.close();displayChannel=null;customerDisplayWindow=null;
+  displaySession='';displayActive=false;displayConnected=false;updateCustomerDisplayButton();
+}
+function receiveDisplayStatus(message){
+  if(!displayActive||!message)return;
+  if(message.type==='customer-display-ready'||message.type==='customer-display-heartbeat'){
+    displayConnected=true;displayLastSeen=Date.now();clearTimeout(displayTimer);updateCustomerDisplayButton();
+    if(message.type==='customer-display-ready')sendCustomerDisplay();
+  }else if(message.type==='customer-display-closed')closeCustomerDisplay();
 }
 function bindCustomerDisplayButton(){
-  const button=document.getElementById('customerDisplayToggle');if(!button)return;
+  let button=document.getElementById('customerDisplayToggle');if(!button)return;
+  if(location.protocol!=='file:'&&button.tagName!=='A'){
+    const link=document.createElement('a');link.id=button.id;link.className=button.className;
+    link.style.cssText='text-decoration:none;display:inline-flex;align-items:center';
+    link.href=new URL('customer-display.html',location.href).href;link.target='_blank';link.rel='noopener';link.setAttribute('role','button');
+    link.onkeydown=e=>{if(e.key===' '){e.preventDefault();link.click()}};button.replaceWith(link);button=link;
+  }
   updateCustomerDisplayButton();
-  button.onclick=()=>{
-    if(customerDisplayWindow&&!customerDisplayWindow.closed){closeCustomerDisplay();return}
-    const url=new URL('customer-display.html',location.href).href;
-    customerDisplayWindow=window.open(url,'northstarCustomerDisplay','popup,width=1000,height=720');
-    if(!customerDisplayWindow){toast('Allow pop-ups to open the customer display');return}
-    updateCustomerDisplayButton();sendCustomerDisplay();
+  button.onclick=event=>{
+    if(displayActive){event.preventDefault();closeCustomerDisplay();return}
+    if(location.protocol==='file:'){
+      event.preventDefault();
+      customerDisplayWindow=window.open(new URL('customer-display.html',location.href).href,'northstarCustomerDisplay','popup,width=1000,height=720');
+      if(!customerDisplayWindow){toast('Could not open the customer display window');return}
+      displayActive=true;updateCustomerDisplayButton();sendCustomerDisplay();return;
+    }
+    displaySession=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+    const key=displayPrefix+displaySession;
+    try{displayChannel=new BroadcastChannel(key);displayChannel.onmessage=e=>receiveDisplayStatus(e.data)}catch{}
+    displayActive=true;displayConnected=false;displayLastSeen=Date.now();
+    button.href=new URL('customer-display.html#session='+encodeURIComponent(displaySession),location.href).href;
+    sendCustomerDisplay();updateCustomerDisplayButton();
+    displayTimer=setTimeout(()=>{if(displayActive&&!displayConnected){closeCustomerDisplay();toast('Customer display did not connect. Click to open it again.')}},15000);
+    // Let the browser follow the real link in this click.
   };
 }
 function publishCustomerCart(cart,products,totals){
@@ -41,8 +80,14 @@ function completeCustomerDisplay(total){
   sendCustomerDisplay();
 }
 window.addEventListener('message',event=>{
-  if(event.source===customerDisplayWindow&&customerDisplaySameOrigin(event.origin)&&event.data?.type==='customer-display-ready')sendCustomerDisplay();
+  if(event.source===customerDisplayWindow&&displayOriginMatches(event.origin)&&event.data?.type==='customer-display-ready'){receiveDisplayStatus(event.data);sendCustomerDisplay()}
+});
+window.addEventListener('storage',event=>{
+  if(displaySession&&event.key===displayPrefix+displaySession+':status'&&event.newValue)try{receiveDisplayStatus(JSON.parse(event.newValue).data)}catch{}
 });
 window.addEventListener('beforeunload',closeCustomerDisplay);
 document.getElementById('logoutBtn')?.addEventListener('click',closeCustomerDisplay);
-setInterval(()=>{if(customerDisplayWindow?.closed){customerDisplayWindow=null;updateCustomerDisplayButton()}},1000);
+setInterval(()=>{
+  if(location.protocol==='file:'&&customerDisplayWindow?.closed)closeCustomerDisplay();
+  else if(displayActive&&displayConnected&&location.protocol!=='file:'&&Date.now()-displayLastSeen>180000)closeCustomerDisplay();
+},5000);

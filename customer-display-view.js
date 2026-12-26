@@ -1,6 +1,15 @@
 const formatMoney=n=>'৳'+Number(n||0).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
 const items=document.getElementById('items'),summary=document.getElementById('summary');
+const session=new URLSearchParams(location.hash.slice(1)).get('session');
+const key=session?'northstar-customer-display:'+session:'';
+let channel=null,stopped=false;
+function displayOff(){
+  stopped=true;items.replaceChildren();const message=document.createElement('div');message.className='empty';message.textContent='Customer display is off.';items.append(message);summary.classList.add('hidden');
+  try{window.close()}catch{}
+}
 function showDisplay(data){
+  if(!data)return;
+  if(data.type==='customer-display-off'){displayOff();return}
   document.getElementById('storeName').textContent=data.store||'NEWBORN';
   if(data.type==='customer-display-complete'){
     items.replaceChildren();const message=document.createElement('div');message.className='empty thanks';message.textContent='Thank you for shopping!';items.append(message);
@@ -21,9 +30,22 @@ function showDisplay(data){
   document.getElementById('subtotal').textContent=formatMoney(data.subtotal);document.getElementById('discount').textContent=formatMoney(data.discount);
   document.getElementById('totalLabel').textContent='Total';document.getElementById('total').textContent=formatMoney(data.total);
 }
-window.addEventListener('message',event=>{
-  const sameOrigin=location.protocol==='file:'?(event.origin==='null'||event.origin==='file://'):event.origin===location.origin;
-  if(event.source!==window.opener||!sameOrigin)return;
-  if(event.data?.type==='customer-display-cart'||event.data?.type==='customer-display-complete')showDisplay(event.data);
-});
-if(window.opener)window.opener.postMessage({type:'customer-display-ready'},location.protocol==='file:'||location.origin==='null'?'*':location.origin);
+function status(type){
+  const data={type},packet={data,nonce:Date.now()+Math.random()};
+  if(key){try{localStorage.setItem(key+':status',JSON.stringify(packet))}catch{}try{channel?.postMessage(data)}catch{}}
+  else if(window.opener)window.opener.postMessage(data,location.protocol==='file:'||location.origin==='null'?'*':location.origin);
+}
+if(key){
+  try{channel=new BroadcastChannel(key);channel.onmessage=e=>showDisplay(e.data?.data)}catch{}
+  try{const packet=JSON.parse(localStorage.getItem(key)||'null');if(packet)showDisplay(packet.data)}catch{}
+  window.addEventListener('storage',event=>{if(event.key===key&&event.newValue)try{showDisplay(JSON.parse(event.newValue).data)}catch{}});
+  status('customer-display-ready');
+  setInterval(()=>{if(!stopped)status('customer-display-heartbeat')},10000);
+  window.addEventListener('pagehide',()=>{status('customer-display-closed');channel?.close()});
+}else{
+  window.addEventListener('message',event=>{
+    const sameOrigin=location.protocol==='file:'?(event.origin==='null'||event.origin==='file://'):event.origin===location.origin;
+    if(event.source===window.opener&&sameOrigin)showDisplay(event.data);
+  });
+  if(window.opener)status('customer-display-ready');
+}
