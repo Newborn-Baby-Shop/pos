@@ -1,0 +1,35 @@
+#loginForm button[type="submit"]:disabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0;
+  cursor: wait;
+  opacity: .85;
+}
+
+#loginForm button[type="submit"]:disabled::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-spin .75s linear infinite;
+}
+
+#loginForm button[type="submit"]:disabled::after {
+  content: "Signing in…";
+  font-size: 11px;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Keep sign-in messages above the full-screen login panel. */
+.toast { z-index: 11; }
+
+@media (prefers-reduced-motion: reduce) {
+  #loginForm button[type="submit"]:disabled::before { animation: none; }
+}

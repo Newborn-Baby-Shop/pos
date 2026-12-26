@@ -20,6 +20,7 @@
       "index.html",
       "app.js",
       "styles.css",
+      "login-feedback.css",
       "manifest.webmanifest",
       "sw.js",
       "electron/**/*"
