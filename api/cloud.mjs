@@ -1,6 +1,7 @@
+import duePayments from '../lib/due-payments.cjs';
 import { body, query, rpc, send, session } from '../lib/supabase.mjs';
 
-const DATA_TABLES = ['products', 'batches', 'stockLosses', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
+const DATA_TABLES = ['products', 'batches', 'stockLosses', 'duePayments', 'sales', 'expenses', 'customers', 'suppliers', 'settings'];
 const rowKey = (table, row) => table === 'settings' ? row.key : row.id;
 
 async function loadState() {
@@ -62,7 +63,12 @@ function applyEvent(state, event) {
   if (state.processed.some((item) => item.id === event.id)) return { id: event.id, status: 'duplicate' };
   let status = 'applied', reason = '';
   if (!DATA_TABLES.includes(event.store)) { status = 'rejected'; reason = 'Unknown data table'; }
-  else if (event.store === 'sales' && event.op === 'put' && event.record) {
+  else if (event.store === 'duePayments' && event.op === 'put' && event.record) {
+    reason = duePayments.validateDuePayment(state.tables,event.record);
+    if(reason) status='conflict'; else upsert(state.tables,event.store,event.key,event.record,null);
+  } else if (event.store === 'sales' && event.op === 'put' && duePayments.saleHasPayments(state.tables,event.key)) {
+    status='conflict'; reason='Invoice has customer payments and cannot be changed';
+  } else if (event.store === 'sales' && event.op === 'put' && event.record) {
     reason = applySale(state.tables, event);
     if (reason) {
       status = 'conflict';
@@ -90,7 +96,7 @@ export default async function handler(req, res) {
       } else {
         delete tables.staff;
         delete tables.expenses;
-        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; }
+        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
       }
       return send(res, 200, { initialized: state.initialized, tables, conflicts: state.conflicts || [] });
     }
@@ -129,7 +135,7 @@ export default async function handler(req, res) {
       } else {
         delete tables.staff;
         delete tables.expenses;
-        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; }
+        if (role === 'cashier') { delete tables.sales; delete tables.suppliers; delete tables.duePayments; }
       }
       return send(res, 200, { results, snapshot: { initialized: current.initialized, tables, conflicts: current.conflicts || [] } });
     }
